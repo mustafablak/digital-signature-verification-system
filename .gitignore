@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+
+# Test cache
+.pytest_cache/
+
+# Cryptographic keys and signatures
+*.pem
+*.key
+*.sig
+
+# Environment variables
+.env
+.env.*
+
+# IDE settings
+.vscode/
+.idea/
