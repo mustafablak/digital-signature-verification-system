@@ -1,6 +1,5 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
-
 from pathlib import Path
 
 
@@ -60,19 +59,19 @@ def require_output_dir(path):
 def require_extension(path, allowed):
     pass
 
+
 def show_placeholder():
     messagebox.showinfo(
         "Information",
         "This feature is not implemented yet."
     )
 
+
 def build_generate_tab(parent):
     output_dir = tk.StringVar()
     password = tk.StringVar()
     confirm_password = tk.StringVar()
     result = tk.StringVar()
-
-    
 
     def browse_folder():
         folder = filedialog.askdirectory()
@@ -136,10 +135,7 @@ def build_generate_tab(parent):
     ).grid(row=2, column=0, padx=10, pady=10, sticky="w")
 
     ttk.Entry(
-        parent,
-        textvariable=password,
-        show="*",
-        width=45
+        parent, textvariable=password, show="*", width=45
     ).grid(row=2, column=1, padx=10)
 
     ttk.Label(
@@ -147,16 +143,11 @@ def build_generate_tab(parent):
     ).grid(row=3, column=0, padx=10, pady=10, sticky="w")
 
     ttk.Entry(
-        parent,
-        textvariable=confirm_password,
-        show="*",
-        width=45
+        parent, textvariable=confirm_password, show="*", width=45
     ).grid(row=3, column=1, padx=10)
 
     ttk.Button(
-        parent,
-        text="Generate Keys",
-        command=on_generate
+        parent, text="Generate Keys", command=on_generate
     ).grid(row=4, column=0, columnspan=3, pady=20)
 
     ttk.Label(
@@ -166,6 +157,127 @@ def build_generate_tab(parent):
         justify="left"
     ).grid(row=5, column=0, columnspan=3, padx=15, pady=10)
 
+
+def build_sign_tab(parent):
+    file_path = tk.StringVar()
+    private_key_path = tk.StringVar()
+    password = tk.StringVar()
+    result = tk.StringVar()
+
+    def browse_file():
+        path = filedialog.askopenfilename()
+        if path:
+            file_path.set(path)
+
+    def browse_private_key():
+        path = filedialog.askopenfilename(
+            filetypes=[("PEM files", "*.pem")]
+        )
+        if path:
+            private_key_path.set(path)
+
+    def on_sign():
+        result.set("")
+
+        try:
+            require_existing_file(file_path.get(), "File")
+
+            require_existing_file(
+                private_key_path.get(), "Private key"
+            )
+
+            require_extension(private_key_path.get(), [".pem"])
+            require_password(password.get())
+
+            private_key = load_private_key(
+                private_key_path.get(),
+                password.get()
+            )
+
+            signature_path = filedialog.asksaveasfilename(
+                defaultextension=".sig",
+                initialfile=Path(file_path.get()).name + ".sig",
+                filetypes=[("Signature files", "*.sig")]
+            )
+
+            if not signature_path:
+                return
+
+            saved_path = sign_file(
+                file_path.get(),
+                private_key,
+                signature_path
+            )
+
+            file_hash = sha256_file(file_path.get())
+
+            result.set(
+                "Simulation only - no signature created.\n\n"
+                f"Signature path: {saved_path}\n\n"
+                f"Sample SHA-256:\n{file_hash}"
+            )
+
+        except (ValidationError, KeyLoadError) as error:
+            messagebox.showerror("Error", str(error))
+
+        except OSError:
+            messagebox.showerror(
+                "Error", "Unable to access the selected file."
+            )
+
+        finally:
+            password.set("")
+
+    ttk.Label(
+        parent,
+        text="Sign a File",
+        font=("Arial", 16, "bold")
+    ).grid(row=0, column=0, columnspan=3, pady=20)
+
+    ttk.Label(
+        parent, text="File:"
+    ).grid(row=1, column=0, padx=10, pady=10, sticky="w")
+
+    ttk.Entry(
+        parent, textvariable=file_path, width=45
+    ).grid(row=1, column=1, padx=10)
+
+    ttk.Button(
+        parent, text="Browse", command=browse_file
+    ).grid(row=1, column=2, padx=10)
+
+    ttk.Label(
+        parent, text="Private Key:"
+    ).grid(row=2, column=0, padx=10, pady=10, sticky="w")
+
+    ttk.Entry(
+        parent, textvariable=private_key_path, width=45
+    ).grid(row=2, column=1, padx=10)
+
+    ttk.Button(
+        parent, text="Browse", command=browse_private_key
+    ).grid(row=2, column=2, padx=10)
+
+    ttk.Label(
+        parent, text="Password:"
+    ).grid(row=3, column=0, padx=10, pady=10, sticky="w")
+
+    ttk.Entry(
+        parent, textvariable=password, show="*", width=45
+    ).grid(row=3, column=1, padx=10)
+
+    ttk.Button(
+        parent, text="Sign File", command=on_sign
+    ).grid(row=4, column=0, columnspan=3, pady=20)
+
+    ttk.Label(
+        parent,
+        textvariable=result,
+        wraplength=680,
+        justify="left"
+    ).grid(row=5, column=0, columnspan=3, padx=15)
+
+
 def main():
     root = tk.Tk()
     root.title("Digital Signature Verification System")
@@ -174,7 +286,7 @@ def main():
     notebook = ttk.Notebook(root)
     notebook.pack(fill="both", expand=True, padx=15, pady=15)
 
-        # Generate Keys tab
+    # Generate Keys tab
     generate_tab = ttk.Frame(notebook)
     notebook.add(generate_tab, text="Generate Keys")
     build_generate_tab(generate_tab)
@@ -182,16 +294,7 @@ def main():
     # Sign tab
     sign_tab = ttk.Frame(notebook)
     notebook.add(sign_tab, text="Sign")
-
-    ttk.Label(
-        sign_tab, text="Sign a File"
-    ).pack(pady=20)
-
-    ttk.Button(
-        sign_tab,
-        text="Sign File",
-        command=show_placeholder
-    ).pack(pady=10)
+    build_sign_tab(sign_tab)
 
     # Verify tab
     verify_tab = ttk.Frame(notebook)
