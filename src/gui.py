@@ -3,7 +3,10 @@ from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 
 
-# Temporary API stubs for GUI development
+# Temporary API stubs for GUI development.
+# Day 5: replace this block with the agreed imports and set this flag to False
+# only after the real modules have been connected and tested.
+SIMULATION_MODE = True
 
 class KeyLoadError(Exception):
     pass
@@ -60,11 +63,27 @@ def require_extension(path, allowed):
     pass
 
 
+def error_message(error):
+    """Return a safe message for the expected application errors."""
+    if isinstance(error, (ValidationError, KeyLoadError)):
+        return str(error) or "The request could not be completed."
+    if isinstance(error, OSError):
+        return "Unable to access the selected file or folder."
+    return "An unexpected error occurred."
+
+
+def configure_form(parent):
+    parent.configure(padding=24)
+    parent.columnconfigure(1, weight=1)
+
+
 def build_generate_tab(parent):
+    configure_form(parent)
     output_dir = tk.StringVar()
     password = tk.StringVar()
     confirm_password = tk.StringVar()
     result = tk.StringVar()
+    status = tk.StringVar(value="Ready")
 
     def browse_folder():
         folder = filedialog.askdirectory()
@@ -74,6 +93,9 @@ def build_generate_tab(parent):
 
     def on_generate():
         result.set("")
+        status.set("Working...")
+        generate_button.state(["disabled"])
+        parent.update_idletasks()
 
         try:
             require_output_dir(output_dir.get())
@@ -92,23 +114,32 @@ def build_generate_tab(parent):
             key_fingerprint = fingerprint(public_key)
 
             result.set(
-                "Simulation only - no keys created.\n\n"
-                f"Private key path: {private_path}\n"
+                ("Simulation only - no keys created.\n\n"
+                 if SIMULATION_MODE else "Keys generated successfully.\n\n")
+                + f"Private key path: {private_path}\n"
                 f"Public key path: {public_path}\n\n"
-                f"Sample fingerprint:\n{key_fingerprint}"
+                + f"{'Sample fingerprint' if SIMULATION_MODE else 'Fingerprint'}:\n{key_fingerprint}"
             )
+            status.set("Simulation complete" if SIMULATION_MODE else "Complete")
 
         except (ValidationError, KeyLoadError) as error:
-            messagebox.showerror("Error", str(error))
+            messagebox.showerror("Error", error_message(error))
+
+        except OSError as error:
+            status.set("Error")
+            messagebox.showerror("Error", error_message(error))
 
         finally:
             password.set("")
             confirm_password.set("")
+            generate_button.state(["!disabled"])
+            if status.get() == "Working...":
+                status.set("Ready")
 
     ttk.Label(
         parent,
         text="Generate RSA Key Pair",
-        font=("Arial", 16, "bold")
+        font=("Segoe UI", 18, "bold")
     ).grid(row=0, column=0, columnspan=3, pady=20)
 
     ttk.Label(
@@ -117,7 +148,7 @@ def build_generate_tab(parent):
 
     ttk.Entry(
         parent, textvariable=output_dir, width=45
-    ).grid(row=1, column=1, padx=10)
+    ).grid(row=1, column=1, padx=10, sticky="ew")
 
     ttk.Button(
         parent, text="Browse", command=browse_folder
@@ -129,7 +160,7 @@ def build_generate_tab(parent):
 
     ttk.Entry(
         parent, textvariable=password, show="*", width=45
-    ).grid(row=2, column=1, padx=10)
+    ).grid(row=2, column=1, padx=10, sticky="ew")
 
     ttk.Label(
         parent, text="Confirm Password:"
@@ -137,21 +168,28 @@ def build_generate_tab(parent):
 
     ttk.Entry(
         parent, textvariable=confirm_password, show="*", width=45
-    ).grid(row=3, column=1, padx=10)
+    ).grid(row=3, column=1, padx=10, sticky="ew")
 
-    ttk.Button(
-        parent, text="Generate Keys", command=on_generate
-    ).grid(row=4, column=0, columnspan=3, pady=20)
+    generate_button = ttk.Button(
+        parent, text="Generate Keys", command=on_generate,
+        style="Accent.TButton"
+    )
+    generate_button.grid(row=4, column=1, sticky="w", pady=16, padx=10)
+
+    ttk.Label(parent, textvariable=status, style="Status.TLabel").grid(
+        row=4, column=2, sticky="w", padx=10
+    )
 
     ttk.Label(
         parent,
         textvariable=result,
-        wraplength=680,
+        wraplength=750,
         justify="left"
     ).grid(row=5, column=0, columnspan=3, padx=15, pady=10)
 
 
 def build_sign_tab(parent):
+    configure_form(parent)
     file_path = tk.StringVar()
     private_key_path = tk.StringVar()
     password = tk.StringVar()
@@ -205,17 +243,18 @@ def build_sign_tab(parent):
             file_hash = sha256_file(file_path.get())
 
             result.set(
-                "Simulation only - no signature created.\n\n"
-                f"Signature path: {saved_path}\n\n"
-                f"Sample SHA-256:\n{file_hash}"
+                ("Simulation only - no signature created.\n\n"
+                 if SIMULATION_MODE else "Signature created successfully.\n\n")
+                + f"Signature path: {saved_path}\n\n"
+                f"{'Sample SHA-256' if SIMULATION_MODE else 'SHA-256'}:\n{file_hash}"
             )
 
         except (ValidationError, KeyLoadError) as error:
-            messagebox.showerror("Error", str(error))
+            messagebox.showerror("Error", error_message(error))
 
         except OSError:
             messagebox.showerror(
-                "Error", "Unable to access the selected file."
+                "Error", error_message(OSError())
             )
 
         finally:
@@ -224,7 +263,7 @@ def build_sign_tab(parent):
     ttk.Label(
         parent,
         text="Sign a File",
-        font=("Arial", 16, "bold")
+        font=("Segoe UI", 18, "bold")
     ).grid(row=0, column=0, columnspan=3, pady=20)
 
     ttk.Label(
@@ -233,7 +272,7 @@ def build_sign_tab(parent):
 
     ttk.Entry(
         parent, textvariable=file_path, width=45
-    ).grid(row=1, column=1, padx=10)
+    ).grid(row=1, column=1, padx=10, sticky="ew")
 
     ttk.Button(
         parent, text="Browse", command=browse_file
@@ -245,7 +284,7 @@ def build_sign_tab(parent):
 
     ttk.Entry(
         parent, textvariable=private_key_path, width=45
-    ).grid(row=2, column=1, padx=10)
+    ).grid(row=2, column=1, padx=10, sticky="ew")
 
     ttk.Button(
         parent, text="Browse", command=browse_private_key
@@ -257,16 +296,16 @@ def build_sign_tab(parent):
 
     ttk.Entry(
         parent, textvariable=password, show="*", width=45
-    ).grid(row=3, column=1, padx=10)
+    ).grid(row=3, column=1, padx=10, sticky="ew")
 
     ttk.Button(
-        parent, text="Sign File", command=on_sign
+        parent, text="Sign File", command=on_sign, style="Accent.TButton"
     ).grid(row=4, column=0, columnspan=3, pady=20)
 
     ttk.Label(
         parent,
         textvariable=result,
-        wraplength=680,
+        wraplength=750,
         justify="left"
     ).grid(row=5, column=0, columnspan=3, padx=15)
 
@@ -279,6 +318,7 @@ def verification_result(is_valid: bool):
 
 
 def build_verify_tab(parent):
+    configure_form(parent)
     file_path = tk.StringVar()
     signature_path = tk.StringVar()
     public_key_path = tk.StringVar()
@@ -308,27 +348,39 @@ def build_verify_tab(parent):
                 public_key
             )
 
-            result.set("SIMULATION ONLY")
-            result_label.configure(foreground="gray")
-            details.set(
-                "No actual verification performed.\n\n"
-                f"Example result: {verification_result(is_valid)[0]}\n"
-                f"Sample SHA-256: {sha256_file(file_path.get())}\n"
-                f"Sample fingerprint: {fingerprint(public_key)}"
-            )
+            message, color = verification_result(is_valid)
+            file_hash = sha256_file(file_path.get())
+            key_fingerprint = fingerprint(public_key)
+
+            if SIMULATION_MODE:
+                result.set("SIMULATION ONLY")
+                result_label.configure(foreground="#64748b")
+                details.set(
+                    "No actual verification performed.\n\n"
+                    f"Example result: {message}\n"
+                    f"Sample SHA-256: {file_hash}\n"
+                    f"Sample fingerprint: {key_fingerprint}"
+                )
+            else:
+                result.set(message)
+                result_label.configure(foreground=color)
+                details.set(
+                    f"SHA-256: {file_hash}\n"
+                    f"Fingerprint: {key_fingerprint}"
+                )
 
         except (ValidationError, KeyLoadError) as error:
-            messagebox.showerror("Error", str(error))
+            messagebox.showerror("Error", error_message(error))
 
         except OSError:
             messagebox.showerror(
-                "Error", "Unable to access the selected file."
+                "Error", error_message(OSError())
             )
 
     ttk.Label(
         parent,
         text="Verify a Digital Signature",
-        font=("Arial", 16, "bold")
+        font=("Segoe UI", 18, "bold")
     ).grid(row=0, column=0, columnspan=3, pady=20)
 
     fields = [
@@ -344,7 +396,7 @@ def build_verify_tab(parent):
 
         ttk.Entry(
             parent, textvariable=variable, width=45
-        ).grid(row=row, column=1, padx=10)
+        ).grid(row=row, column=1, padx=10, sticky="ew")
 
         ttk.Button(
             parent,
@@ -353,18 +405,18 @@ def build_verify_tab(parent):
         ).grid(row=row, column=2, padx=10)
 
     ttk.Button(
-        parent, text="Verify Signature", command=on_verify
+        parent, text="Verify Signature", command=on_verify, style="Accent.TButton"
     ).grid(row=4, column=0, columnspan=3, pady=20)
 
     result_label = ttk.Label(
-        parent, textvariable=result, font=("Arial", 18, "bold")
+        parent, textvariable=result, font=("Segoe UI", 18, "bold")
     )
     result_label.grid(row=5, column=0, columnspan=3, pady=10)
 
     ttk.Label(
         parent,
         textvariable=details,
-        wraplength=680,
+        wraplength=750,
         justify="left"
     ).grid(row=6, column=0, columnspan=3, padx=15)
 
@@ -372,10 +424,39 @@ def build_verify_tab(parent):
 def main():
     root = tk.Tk()
     root.title("Digital Signature Verification System")
-    root.geometry("800x500")
+    root.geometry("960x640")
+    root.minsize(780, 560)
+    root.configure(background="#e8eef5")
+
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    style.configure("TFrame", background="#ffffff")
+    style.configure("TLabel", background="#ffffff", foreground="#172c44",
+                    font=("Segoe UI", 10))
+    style.configure("Header.TLabel", background="#e8eef5",
+                    foreground="#172c44", font=("Segoe UI", 18, "bold"))
+    style.configure("Mode.TLabel", background="#e8eef5",
+                    foreground="#475569", font=("Segoe UI", 10))
+    style.configure("Status.TLabel", foreground="#526579")
+    style.configure("TEntry", padding=6)
+    style.configure("TButton", padding=(10, 6), font=("Segoe UI", 10))
+    style.configure("Accent.TButton", background="#174c79", foreground="white",
+                    padding=(16, 10))
+    style.map("Accent.TButton",
+              background=[("active", "#24639a"), ("disabled", "#91a4b6")])
+    style.configure("TNotebook", background="#e8eef5", borderwidth=0)
+    style.configure("TNotebook.Tab", padding=(20, 10),
+                    font=("Segoe UI", 11))
+    style.map("TNotebook.Tab", background=[("selected", "#ffffff")])
+
+    ttk.Label(root, text="Digital Signature Verification System",
+              style="Header.TLabel").pack(anchor="w", padx=22, pady=(18, 3))
+    if SIMULATION_MODE:
+        ttk.Label(root, text="Simulation mode - no cryptographic operations",
+                  style="Mode.TLabel").pack(anchor="w", padx=22, pady=(0, 8))
 
     notebook = ttk.Notebook(root)
-    notebook.pack(fill="both", expand=True, padx=15, pady=15)
+    notebook.pack(fill="both", expand=True, padx=20, pady=(5, 20))
 
     # Generate Keys tab
     generate_tab = ttk.Frame(notebook)
