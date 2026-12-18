@@ -1,6 +1,64 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from pathlib import Path
+
+
+# Temporary API stubs for GUI development
+
+class KeyLoadError(Exception):
+    pass
+
+
+class ValidationError(Exception):
+    pass
+
+
+def generate_keypair(password: str, out_dir: str) -> tuple[str, str]:
+    return (
+        str(Path(out_dir) / "private_key.pem"),
+        str(Path(out_dir) / "public_key.pem")
+    )
+
+
+def load_private_key(path: str, password: str):
+    return object()
+
+
+def load_public_key(path: str):
+    return object()
+
+
+def fingerprint(public_key) -> str:
+    return ":".join(["00"] * 32)
+
+
+def sha256_file(path: str) -> str:
+    return "0" * 64
+
+
+def sign_file(file_path: str, private_key, out_sig: str) -> str:
+    return out_sig
+
+
+def verify_file(file_path: str, sig_path: str, public_key) -> bool:
+    return False
+
+
+def require_existing_file(path, label):
+    pass
+
+
+def require_password(pw, confirm=None):
+    pass
+
+
+def require_output_dir(path):
+    pass
+
+
+def require_extension(path, allowed):
+    pass
 
 def show_placeholder():
     messagebox.showinfo(
