@@ -57,7 +57,37 @@ The planned demonstration covers the problem definition, three GUI tabs, and exp
 
 ## Member 1 - Key management and CLI
 
-Pending: Member 1 should document their implemented features, actual commits, tests, and demonstration role.
+**Name:** Mustafa Ablak  
+**Branch:** `feat/keys`
+
+### Development contributions
+- Key generation, loading and fingerprint (`key_manager.py`).
+- CLI with keygen, sign, verify and hash commands (`cli.py`).
+- Demo data generator (`scripts/make_demo_data.py`).
+- Connected key management to the GUI.
+- Security concept and design documents.
+
+### Git evidence
+| Commit | Description |
+|---|---|
+| `e5ede74` | Add RSA key pair generation with encrypted PEM |
+| `e0ed446` | Add key loading with KeyLoadError |
+| `0bdde6f` | Add public key fingerprint |
+| `4396c7c` | Add tests for key manager |
+| `0c685f0` | Add CLI keygen command |
+| `f9f4957` | Add CLI sign/verify/hash commands |
+| `18f7850` | Add CLI tests |
+| `5c7a622` | Add demo data generator script |
+| `1e6bb91` | Wire key generation into GUI |
+| `4ae7faa` | Write security concept section |
+| `316330b` | Add design diagrams |
+
+### Testing evidence
+Tests for the key manager (T6, T7) and the CLI are in `tests/`. The full local
+run reported 60 passed.
+
+### Demonstration role
+Security concept, key generation, and the CLI as a backup demo.
 
 ## Member 2 - Signing, verification, and validation
 
