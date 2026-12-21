@@ -1,38 +1,21 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
-
+from src.key_manager import (
+    KeyLoadError,
+    fingerprint,
+    generate_keypair,
+    load_private_key,
+    load_public_key,
+)
 
 # Temporary API stubs for GUI development.
 # Day 5: replace this block with the agreed imports and set this flag to False
 # only after the real modules have been connected and tested.
 SIMULATION_MODE = True
 
-class KeyLoadError(Exception):
-    pass
-
-
 class ValidationError(Exception):
     pass
-
-
-def generate_keypair(password: str, out_dir: str) -> tuple[str, str]:
-    return (
-        str(Path(out_dir) / "private_key.pem"),
-        str(Path(out_dir) / "public_key.pem")
-    )
-
-
-def load_private_key(path: str, password: str):
-    return object()
-
-
-def load_public_key(path: str):
-    return object()
-
-
-def fingerprint(public_key) -> str:
-    return ":".join(["00"] * 32)
 
 
 def sha256_file(path: str) -> str:
