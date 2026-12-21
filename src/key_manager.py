@@ -1,7 +1,7 @@
 """RSA key management: generation, loading and fingerprints."""
 
 from pathlib import Path
-
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -56,3 +56,48 @@ def generate_keypair(password: str, out_dir: str) -> tuple[str, str]:
         file.write(public_pem)
 
     return str(private_path), str(public_path)
+
+
+def _read_key_file(path: str) -> bytes:
+    """Read a key file, turning file system errors into KeyLoadError."""
+    try:
+        return Path(path).read_bytes()
+    except FileNotFoundError:
+        raise KeyLoadError("Key file not found.") from None
+    except OSError:
+        raise KeyLoadError("Key file could not be read.") from None
+
+
+def load_private_key(path: str, password: str):
+    """Load a password-protected RSA private key."""
+    data = _read_key_file(path)
+    try:
+        key = serialization.load_pem_private_key(
+            data,
+            password=password.encode("utf-8") if password else None,
+        )
+    except TypeError:
+        raise KeyLoadError(
+            "A password is required, or the key is not encrypted."
+        ) from None
+    except (ValueError, UnsupportedAlgorithm):
+        raise KeyLoadError(
+            "Wrong password or invalid private key file."
+        ) from None
+
+    if not isinstance(key, rsa.RSAPrivateKey):
+        raise KeyLoadError("The file is not an RSA private key.")
+    return key
+
+
+def load_public_key(path: str):
+    """Load an RSA public key."""
+    data = _read_key_file(path)
+    try:
+        key = serialization.load_pem_public_key(data)
+    except (ValueError, UnsupportedAlgorithm):
+        raise KeyLoadError("Invalid public key file.") from None
+
+    if not isinstance(key, rsa.RSAPublicKey):
+        raise KeyLoadError("The file is not an RSA public key.")
+    return key
