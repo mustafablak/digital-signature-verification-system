@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 KEY_SIZE = 3072
@@ -101,3 +101,14 @@ def load_public_key(path: str):
     if not isinstance(key, rsa.RSAPublicKey):
         raise KeyLoadError("The file is not an RSA public key.")
     return key
+
+
+def fingerprint(public_key) -> str:
+    """Return the SHA-256 fingerprint of a public key as "ab:cd:..."."""
+    der = public_key.public_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    digest = hashes.Hash(hashes.SHA256())
+    digest.update(der)
+    return digest.finalize().hex(":")
