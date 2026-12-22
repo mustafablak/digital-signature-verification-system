@@ -9,47 +9,27 @@ from src.key_manager import (
     load_public_key,
 )
 
-# Temporary API stubs for GUI development.
-# Day 5: replace this block with the agreed imports and set this flag to False
-# only after the real modules have been connected and tested.
-SIMULATION_MODE = True
+from src.signer import sha256_file, sign_file
+from src.validators import (
+    ValidationError,
+    require_existing_file,
+    require_extension,
+    require_output_dir,
+    require_password,
+)
+from src.verifier import verify_file
 
-class ValidationError(Exception):
-    pass
-
-
-def sha256_file(path: str) -> str:
-    return "0" * 64
-
-
-def sign_file(file_path: str, private_key, out_sig: str) -> str:
-    return out_sig
-
-
-def verify_file(file_path: str, sig_path: str, public_key) -> bool:
-    return False
-
-
-def require_existing_file(path, label):
-    pass
-
-
-def require_password(pw, confirm=None):
-    pass
-
-
-def require_output_dir(path):
-    pass
-
-
-def require_extension(path, allowed):
-    pass
+# All team modules are connected, so the GUI performs real cryptographic
+# operations. Set to True only to demonstrate the interface without keys.
+SIMULATION_MODE = False
 
 
 def error_message(error):
     """Return a safe message for the expected application errors."""
     if isinstance(error, (ValidationError, KeyLoadError)):
         return str(error) or "The request could not be completed."
+    if isinstance(error, FileExistsError):
+        return "Key files already exist in this folder. Choose another folder."
     if isinstance(error, OSError):
         return "Unable to access the selected file or folder."
     return "An unexpected error occurred."
