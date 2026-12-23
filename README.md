@@ -1,7 +1,5 @@
 # Digital Signature Verification System
 
-SENG421 - Information and Software Security, Project 22.
-
 An educational desktop and command-line application that signs local files and verifies their signatures using RSA-3072, RSA-PSS and SHA-256. It checks integrity (the file has not changed) and authentication (the signature was made with the matching private key). It does not encrypt files.
 
 ## Features
